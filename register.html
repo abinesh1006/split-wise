@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebAuthn Registration</title>
+</head>
+<body>
+  <h1>WebAuthn Registration</h1>
+  
+  <button id="register">Register New Device</button>
+
+  <script>
+    const registerButton = document.getElementById('register');
+
+    registerButton.addEventListener('click', async () => {
+      try {
+        // Step 1: Fetch attestation options from the backend
+        const response = await fetch('http://localhost:8081/webauthn/attestation/options');
+        const attestationOptions = await response.json();
+
+        // Step 2: Prepare the WebAuthn registration options
+        const publicKeyCredentialCreationOptions = {
+          rp: attestationOptions.rp,
+          challenge: new Uint8Array(atob(attestationOptions.challenge).split('').map(c => c.charCodeAt(0))),
+          pubKeyCredParams: attestationOptions.pubKeyCredParams,
+          excludeCredentials: attestationOptions.excludeCredentials || [],
+          authenticatorSelection: attestationOptions.authenticatorSelection,
+          extensions: attestationOptions.extensions,
+          timeout: 60000,
+        };
+
+        // Step 3: Call the WebAuthn API for registration
+        const credential = await navigator.credentials.create({ publicKey: publicKeyCredentialCreationOptions });
+
+        // Step 4: Send the credential back to the server for verification and storage
+        const registrationData = {
+          id: credential.id,
+          rawId: Array.from(new Uint8Array(credential.rawId)),
+          type: credential.type,
+          attestationObject: Array.from(new Uint8Array(credential.response.attestationObject)),
+          clientDataJSON: Array.from(new Uint8Array(credential.response.clientDataJSON))
+        };
+
+        // Step 5: Send registration data to your backend for processing
+        const registerResponse = await fetch('http://localhost:8081/webauthn/attestation/finish', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(registrationData),
+        });
+
+        const registerResult = await registerResponse.json();
+        alert(registerResult.message || 'Registration successful');
+      } catch (error) {
+        console.error('Error during WebAuthn registration:', error);
+      }
+    });
+  </script>
+</body>
+</html>

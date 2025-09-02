@@ -1,0 +1,21 @@
+User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: https://refinepoint.com/sitemap.xml
+
+# Disallow private/sensitive areas
+Disallow: /auth/
+Disallow: /profile
+Disallow: /settings
+Disallow: */edit
+Disallow: */configure
+Disallow: /api/
+
+# Allow public areas
+Allow: /welcome
+Allow: /auth/login
+Allow: /auth/register
+
+# Crawl delay (optional)
+Crawl-delay: 1
